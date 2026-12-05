@@ -77,6 +77,15 @@ A typical first run in a project:
 3. It launches the game, confirms with `bridge_ping`, and works through `bridge_call` and the
    typed tools it adds as the session goes on.
 
+The adapter also works as a CLI, which is handy from a session that started before it was
+registered, and in scripts and CI:
+
+```sh
+python tools/mcp/debug_adapter.py ping
+python tools/mcp/debug_adapter.py call teleport '{"x": 0, "y": 0, "z": 500}'
+python tools/mcp/debug_adapter.py capture frame.png --max-size 1024
+```
+
 ## What's inside
 
 | Path | Contents |

@@ -17,6 +17,14 @@ Requires: pip install mcp   (Python 3.10+; works with mcp 1.x and 2.x)
 Speaks the newline-delimited JSON protocol in references/bridge-protocol.md to a bridge
 listening on 127.0.0.1. Ships the generic tools (ping, list_commands, call, capture) plus
 one typed example; add typed tools for commands you use often.
+
+CLI mode (no MCP client needed): use it from a shell in a session that started before the
+adapter was registered, or in scripts and CI:
+
+    python debug_adapter.py ping
+    python debug_adapter.py list
+    python debug_adapter.py call set_view '{"yaw": 90, "pitch": 0}' [--timeout 30]
+    python debug_adapter.py capture out.png [--max-size 1024]
 """
 
 from __future__ import annotations
@@ -26,6 +34,7 @@ import base64
 import itertools
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -168,5 +177,46 @@ async def set_view(yaw: float, pitch: float, roll: float | None = None) -> Any:
     return await bridge.call("set_view", args)
 
 
+# ---------------------------------------------------------------- CLI mode
+
+def _cli(argv: list[str]) -> int:
+    import argparse
+
+    ap = argparse.ArgumentParser(prog=Path(sys.argv[0]).name, description="Call the debug bridge directly.")
+    sub = ap.add_subparsers(dest="op", required=True)
+    sub.add_parser("ping")
+    sub.add_parser("list")
+    c = sub.add_parser("call")
+    c.add_argument("command")
+    c.add_argument("args", nargs="?", default="{}", help="JSON object")
+    c.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
+    cap = sub.add_parser("capture")
+    cap.add_argument("out", help="PNG path to write")
+    cap.add_argument("--max-size", type=int, default=1024)
+    a = ap.parse_args(argv)
+
+    async def go() -> Any:
+        if a.op == "ping":
+            return await bridge.call("ping")
+        if a.op == "list":
+            return await bridge.call("list_commands")
+        if a.op == "call":
+            return await bridge.call(a.command, json.loads(a.args), a.timeout)
+        res = await bridge.call("capture_frame", {"max_size": a.max_size}, timeout_s=20)
+        data = (base64.b64decode(res["png_base64"]) if res.get("png_base64")
+                else Path(res["path"]).read_bytes())
+        Path(a.out).write_bytes(data)
+        return {k: v for k, v in res.items() if k != "png_base64"} | {"saved": str(Path(a.out).resolve())}
+
+    try:
+        print(json.dumps(asyncio.run(go()), indent=2))
+        return 0
+    except BridgeError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        sys.exit(_cli(sys.argv[1:]))
     mcp.run()  # stdio

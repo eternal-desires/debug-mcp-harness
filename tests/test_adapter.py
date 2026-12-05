@@ -108,6 +108,26 @@ async def run(port: int, bridge_up: bool) -> None:
             print("ok  capture_frame returns an image")
 
 
+def cli(port: int) -> None:
+    env = {**os.environ, "BRIDGE_PORT": str(port)}
+    adapter = str(TEMPLATES / "mcp_adapter.py")
+
+    def run_cli(*args):
+        return subprocess.run([sys.executable, adapter, *args], env=env, capture_output=True, text=True)
+
+    r = run_cli("ping")
+    assert r.returncode == 0 and json.loads(r.stdout)["app"] == "reference-bridge", r.stderr
+    r = run_cli("call", "give_item", '{"id": "plate", "count": 2}')
+    assert r.returncode == 0 and json.loads(r.stdout)["inventory"]["plate"] == 2, r.stderr
+    r = run_cli("call", "nope")
+    assert r.returncode == 1 and "Unknown command" in r.stderr, (r.returncode, r.stderr)
+    out = Path(__file__).parent / "out" / "frame.png"
+    out.parent.mkdir(exist_ok=True)
+    r = run_cli("capture", str(out), "--max-size", "16")
+    assert r.returncode == 0 and out.read_bytes()[1:4] == b"PNG", r.stderr
+    print("ok  CLI mode: ping, call, error exit code, capture")
+
+
 def main() -> None:
     port = free_port()
     asyncio.run(run(port, bridge_up=False))
@@ -123,6 +143,7 @@ def main() -> None:
             except OSError:
                 time.sleep(0.1)
         asyncio.run(run(port, bridge_up=True))
+        cli(port)
     finally:
         bridge.terminate()
     print("all checks passed")

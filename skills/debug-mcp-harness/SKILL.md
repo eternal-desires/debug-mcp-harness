@@ -29,7 +29,10 @@ numbers, events, "did X happen") goes through tools.
    [references/bridge-protocol.md](references/bridge-protocol.md). Engine- and host-specific
    bridge code: [references/bridge-patterns.md](references/bridge-patterns.md).
 4. **Register the adapter** in the project's `.mcp.json` (or `claude mcp add`), launch the
-   app, and confirm with `bridge_ping`.
+   app, and confirm with `bridge_ping`. A session that was already running when the adapter
+   was registered won't see its tools until it restarts. Until then, drive the bridge from the
+   shell with the adapter's CLI mode: `python debug_adapter.py ping | list | call <cmd> '<json>'
+   | capture out.png`. It speaks the same protocol, so nothing changes when the MCP tools arrive.
 5. **Iterate with `bridge_call`** while the command set is in flux. Promote stable, frequently
    used commands to typed tools; they take effect after the MCP server reconnects.
 6. **Verify the feature end to end** with the tools, using screenshots only for the visual
