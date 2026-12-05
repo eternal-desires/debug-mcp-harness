@@ -36,7 +36,10 @@ numbers, events, "did X happen") goes through tools.
 5. **Iterate with `bridge_call`** while the command set is in flux. Promote stable, frequently
    used commands to typed tools; they take effect after the MCP server reconnects.
 6. **Verify the feature end to end** with the tools, using screenshots only for the visual
-   parts. Close the loop: an action tool's returned state is your evidence.
+   parts. Close the loop: an action tool's returned state is your evidence. Turn repeated
+   checks into scripts that call the adapter's CLI and exit non-zero on failure (e.g. place a
+   hologram at each test spot and assert its disqualifiers). They run in seconds, where a
+   screenshot loop takes minutes, and they keep working as regression tests.
 7. **Leave it reusable.** Keep the bridge, adapter and a short tool list in the repo, and note
    in project memory how to launch and connect, so the next session starts instantly.
 
@@ -61,6 +64,12 @@ Rules for both halves:
   needed to confirm it.
 - **Deterministic and absolute.** Prefer `set_x(value)` over `nudge_x(delta)`. Everything that
   runs over time takes a `timeout` and reports whether it completed.
+- **Observe more than you drive.** Reading state is always safe. Driving the game's own
+  interactive tools from code (build guns, placement modes, editor gizmos, anything normally
+  fed by player input) can crash inside vanilla code that assumes a real input sequence. To
+  set up a test, use the game's server-side spawn or construct APIs; to check a tool, let the
+  user or real input drive it and have the bridge read the result (e.g. hologram validity and
+  its disqualifiers). If a drive command crashes, remove it rather than patching around it.
 - **Fail loudly.** Unknown command, bad argument, exception on the main thread: return
   `ok: false` with the message and stack trace. Never swallow errors into a "success".
 - **Safe and contained.** Bind to localhost only. Compile the bridge out of release builds or
@@ -112,7 +121,11 @@ screenshotting to see whether something has occurred. Conditions can be a small 
 evaluated on the main thread each tick, or a named predicate implemented in the bridge.
 
 ### Also commonly worth having
-- `run_console_command(cmd)`: passthrough to the game's own command/console system.
+- `run_console_command(cmd)`: passthrough to the game's own command/console system. Give it
+  a fallback that works with no player or world loaded (main menu, loading screen), so the
+  bridge can get itself into a game.
+- `load_save(name)` / `open_map(map, options)`: start every test from a known save without
+  clicking through menus. Pair it with `wait_for` on "player pawn exists".
 - `get_perf()`: FPS, frame time, tick time, memory, so you can catch regressions.
 - `ui_state()` / `ui_click(element_id)`: open screens and widget tree by ID, not coordinates.
 - `reload_assets()` / hot-reload hooks where the engine supports them.

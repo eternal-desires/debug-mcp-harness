@@ -73,11 +73,21 @@ Rules for the enable file:
 - **Gate:** `FParse::Param(FCommandLine::Get(), TEXT("ModDebugBridge"))`, or the enable file at
   `FPaths::ProjectSavedDir() / TEXT("ModDebugBridge.enable")` for Steam-launched clients (for
   Satisfactory that is `%LOCALAPPDATA%\FactoryGame\Saved`). Dedicated servers take the switch.
-- **Console passthrough:** `GEngine->Exec(World, *Cmd)`; time control with `slomo`/`pause`.
+- **Console passthrough:** run it through the player controller when one exists
+  (`PC->ConsoleCommand(Cmd)`). At the main menu there is none, so fall back to
+  `GEngine->Exec(World, *Cmd)`. That fallback is how the bridge loads a save on its own:
+  Satisfactory takes `open <map>?loadgame=<save name>`. Time control with `slomo`/`pause`.
 - **Frame capture:** `FScreenshotRequest` / `UGameViewportClient::OnScreenshotCaptured`, or a
   `USceneCaptureComponent2D` into a render target, then `FImageUtils`. Set
   `t.IdleWhenNotForeground 0` so it keeps rendering in the background.
 - **Headless:** dedicated server builds plus the bridge make tests that need no window at all.
+- **Background rendering:** without `t.IdleWhenNotForeground 0`, an unfocused client stops
+  rendering, and frame capture returns stale or black frames.
+- **Satisfactory build gun:** reading holograms (validity, disqualifiers, snapped position) is
+  reliable. Putting the gun into build state from code (`GotoBuildState`) works, but firing
+  it from code (`OnPrimaryFirePressed`) crashed in vanilla code. So did a real click on the
+  second step of a belt in a gun put into build state from code. Spawn buildables
+  server-side instead, and keep the bridge observing.
 
 ## Godot (GDScript / C#)
 
