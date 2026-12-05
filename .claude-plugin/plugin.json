@@ -1,0 +1,13 @@
+{
+  "name": "debug-mcp-harness",
+  "version": "1.0.0",
+  "description": "Teaches Claude to debug game mods and app plugins through a purpose-built MCP debug server (in-process bridge + stdio adapter) instead of screenshots and simulated mouse/keyboard input.",
+  "author": {
+    "name": "eternal-desires",
+    "url": "https://github.com/eternal-desires"
+  },
+  "homepage": "https://github.com/eternal-desires/debug-mcp-harness",
+  "repository": "https://github.com/eternal-desires/debug-mcp-harness",
+  "license": "MIT",
+  "keywords": ["mcp", "debugging", "game-modding", "testing", "minecraft", "unity", "unreal", "godot", "blender", "agent-skills"]
+}
