@@ -1,6 +1,6 @@
 {
   "name": "debug-mcp-harness",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Teaches Claude to debug game mods and app plugins through a purpose-built MCP debug server (in-process bridge + stdio adapter) instead of screenshots and simulated mouse/keyboard input.",
   "author": {
     "name": "eternal-desires",

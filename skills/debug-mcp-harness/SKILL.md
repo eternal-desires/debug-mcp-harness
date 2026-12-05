@@ -66,6 +66,10 @@ Rules for both halves:
 - **Safe and contained.** Bind to localhost only. Compile the bridge out of release builds or
   gate it behind a debug flag/system property. Never use it in online sessions, on public
   servers, or in games with anti-cheat; use offline play or a local/dedicated test server.
+- **Expect launchers to drop arguments.** Steam relaunches a game started from its exe without
+  your switch. Accept an enable file in the per-user saved folder as a second trigger, log
+  which trigger turned the bridge on, and delete the file after testing
+  ([references/bridge-patterns.md](references/bridge-patterns.md#turning-the-bridge-on-when-launch-arguments-get-lost)).
 
 ## Tool catalogue
 

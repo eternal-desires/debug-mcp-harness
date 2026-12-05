@@ -13,7 +13,7 @@
       "name": "debug-mcp-harness",
       "source": "./",
       "description": "Build a project-specific MCP debug server to observe and drive games and apps through structured tools instead of screenshots.",
-      "version": "1.1.0"
+      "version": "1.1.1"
     }
   ]
 }

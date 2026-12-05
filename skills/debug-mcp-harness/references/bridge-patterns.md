@@ -5,6 +5,31 @@ Every bridge has the same three parts: **listener thread** (localhost socket, ND
 differ. [../templates/reference_bridge.py](../templates/reference_bridge.py) is a runnable model.
 Gate every bridge behind a debug flag and keep it out of release builds.
 
+## Turning the bridge on when launch arguments get lost
+
+Launchers often drop the command-line switch you used to enable the bridge. Steam is the
+usual culprit: start a Steam game from its exe and `SteamAPI_RestartAppIfNecessary` relaunches
+it through Steam without your arguments. Mod managers and other storefront launchers can do
+the same. Check for these triggers, in this order:
+
+1. **Command-line switch** (`-ModDebugBridge`, `-ModDebugBridgePort=N`). Reliable for
+   dedicated servers, editor/dev launches and anything you start directly.
+2. **Enable file** in the game's per-user saved or config folder, e.g.
+   `<Saved>/ModDebugBridge.enable`, whose optional content is the port. It survives any
+   relaunch. Use the per-user folder, not the install folder.
+3. Other options, each with a cost: Steam launch options (Properties > Launch Options)
+   persist across relaunches but are a setting in the user's Steam client, so ask the user
+   first. A `steam_appid.txt` next to the exe stops the Steam relaunch during development,
+   but it modifies the install folder.
+
+Rules for the enable file:
+- Log loudly at startup which trigger turned the bridge on and the port it bound, so a
+  forgotten file is visible in the log.
+- It turns the bridge on for normal play too: create it at the start of a test run and delete
+  it when testing is done (a `finally`/cleanup step in the test script), and tell the user if
+  you leave it in place.
+- Never create it from an installer, and never ship it in a release.
+
 ## Minecraft (NeoForge / Fabric, Java)
 
 - **Gate:** `-Ddebugbridge.port=47800` system property or a dev-only config. In Gradle run
@@ -45,6 +70,9 @@ Gate every bridge behind a debug flag and keep it out of release builds.
 - **Listener:** `FRunnable` + `FSocket` (or `FTcpListener`) bound to `127.0.0.1`.
 - **Main thread:** `AsyncTask(ENamedThreads::GameThread, [..]{ ... })`, or drain a `TQueue` in
   a `FTickableGameObject::Tick`. For SML, register a subsystem and drain there.
+- **Gate:** `FParse::Param(FCommandLine::Get(), TEXT("ModDebugBridge"))`, or the enable file at
+  `FPaths::ProjectSavedDir() / TEXT("ModDebugBridge.enable")` for Steam-launched clients (for
+  Satisfactory that is `%LOCALAPPDATA%\FactoryGame\Saved`). Dedicated servers take the switch.
 - **Console passthrough:** `GEngine->Exec(World, *Cmd)`; time control with `slomo`/`pause`.
 - **Frame capture:** `FScreenshotRequest` / `UGameViewportClient::OnScreenshotCaptured`, or a
   `USceneCaptureComponent2D` into a render target, then `FImageUtils`. Set
